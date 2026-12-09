@@ -14,7 +14,7 @@ Handwritten prescriptions are hard to read, and a wrong medicine is dangerous. P
 | Gemini vision alone | 50.3 % |
 | Gemini + medicine matching (top 1 / top 3, 78-name set) | **86.8 % / 92.7 %** |
 | Top-1 accuracy when confidence is high (>= 0.8) | 91.8 % |
-| Tests | 53 passing |
+| Tests | 58 passing |
 
 151 images, 78 classes. Details, commands and caveats (closed 78-name set, not real prescriptions) are in [RESULTS.md](RESULTS.md). Teaching guide: [GUIDE.md](GUIDE.md).
 
