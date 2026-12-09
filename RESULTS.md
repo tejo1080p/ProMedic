@@ -32,7 +32,7 @@ Higher confidence does mean more often right, which is what the green / amber / 
 
 | Check | Result |
 |---|---|
-| `pytest` | 53 pass, 1 skipped by default (needs a database for the save/list round trip) |
+| `pytest` | 58 pass, 1 skipped by default (needs a database for the save/list round trip) |
 | `ruff check` | clean |
 | Image quality gate | the blurry sample is rejected with a retake prompt; the clear and messy samples pass |
 | Dose rules | OD, BD, TDS, QID, HS, SOS and 1-0-1 style patterns, durations and timing words covered by `tests/test_dose_rules.py` |
