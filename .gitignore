@@ -1,0 +1,15 @@
+.env
+*.env
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+data/raw/
+chroma_db/
+data/ocr_records/
+data/corrected_ordonnance_*.txt
+data/documents/
+*.joblib.big
+*.db
+_*.log
