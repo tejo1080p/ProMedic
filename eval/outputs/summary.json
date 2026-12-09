@@ -1,0 +1,17 @@
+{
+  "n_images": 151,
+  "n_classes": 78,
+  "test_split_size": 780,
+  "accuracy_pct": {
+    "a_tesseract": 10.6,
+    "b_gemini_alone": 50.3,
+    "c_gemini_plus_matching_78": 86.8,
+    "d_top3_matching_78": 92.7,
+    "e_gemini_plus_full_indian_index": 17.9
+  },
+  "models_used": {
+    "gemini-3.5-flash-lite": 130,
+    "gemini-3.5-flash": 21
+  },
+  "ran_at": "2026-12-10 02:51"
+}
