@@ -57,4 +57,4 @@ pytest -q && python -m scripts.evaluate                 # tests, evaluation (nee
 - Free-tier Gemini rate limits: the app falls back to Flash-Lite and shows a clear message if both are limited.
 - Handwriting dosage abbreviations are parsed by rules; unusual notation is shown as written and flagged.
 - Not a medical device and not medical advice.
-- The first version (Streamlit, Chainlit, Ollama, Azure Blob) is kept in `legacy/`; see [AUDIT.md](AUDIT.md).
+- The first version (Streamlit, Chainlit, Ollama, Azure Blob) was replaced by this rebuild; see [AUDIT.md](AUDIT.md).

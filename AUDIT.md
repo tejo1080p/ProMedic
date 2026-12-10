@@ -20,10 +20,10 @@
 | Tests / evaluation | None |
 | Data hygiene | Repo contained a committed ChromaDB folder and OCR records of real prescriptions; now ignored and untracked |
 
-## What to reuse
-- OpenCV and PyMuPDF pipeline (kept, extended with quality checks, deskew, crop).
-- Tesseract for the printed header (doctor, date) only.
-- RAG over PDFs idea and the Overpass pharmacy locator, adapted to NiceGUI (Phase B).
+## Ideas carried forward (reimplemented)
+- Image preprocessing before reading, rebuilt with quality checks, deskew and crop.
+- Tesseract kept only as the measured baseline.
+- Document Q&A over PDFs, rebuilt on pypdf + ChromaDB + Groq/Gemini.
 
 ## What changes
 - Handwritten lines: Gemini Flash vision with a strict JSON schema instead of Tesseract.
@@ -31,4 +31,4 @@
 - Dose rules engine (OD, BD, TDS, QID, SOS, HS, AC, PC, 1-0-1).
 - Human confirmation screen; amber and red lines must be confirmed before saving. Photos are never stored.
 - Ollama, Azure Blob and Hugging Face hosting removed (not free/deployable); LLMs are Gemini and Groq.
-- Old Streamlit/Chainlit apps and notebooks moved to `legacy/`.
+- Old Streamlit/Chainlit apps and notebooks removed; the app was rebuilt from scratch.
