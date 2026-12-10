@@ -43,16 +43,10 @@ def product_config() -> ProductConfig:
         ]
     return ProductConfig(
         name="ProMedic+",
-        tagline="Read a handwritten prescription, check every medicine, confirm before saving.",
-        icon="medication",
-        accent="#14B8A6",
-        accent_strong="#0F766E",
         banner=BANNER,
-        default_dark=False,
         nav=[
-            NavItem("/", "Home", "home"),
             NavItem("/scan", "Scan", "photo_camera"),
-            NavItem("/documents", "Ask documents", "forum"),
+            NavItem("/documents", "Documents", "forum"),
             NavItem("/pharmacies", "Pharmacies", "local_pharmacy"),
             NavItem("/accuracy", "Accuracy", "fact_check"),
         ],

@@ -73,10 +73,15 @@ def _cache_put(key: str, provider: str, model: str, response: dict) -> None:
         logger.warning("vision cache write failed: %s", e)
 
 
-def read_page(jpeg: bytes, cache: bool = False) -> tuple[RxPage, dict]:
-    """Returns (page, meta). Set cache=True only for built-in sample images."""
+def read_page(jpeg: bytes, cache: bool = False, cache_id: str | None = None) -> tuple[RxPage, dict]:
+    """Returns (page, meta). Set cache=True only for built-in sample images.
+
+    `cache_id` names the sample (for example "messy"), so the saved answer does not depend on the exact bytes of the
+    cleaned image, which can differ between machines.
+    """
     s = get_settings()
-    key = "vision:" + hashlib.sha256(jpeg + PROMPT.encode()).hexdigest()
+    digest = hashlib.sha256((cache_id or "").encode() + (b"" if cache_id else jpeg) + PROMPT.encode()).hexdigest()
+    key = ("vs:" if cache_id else "v:") + digest[:60]  # llm_cache.key is VARCHAR(64)
     if cache and s.llm_cache_enabled and (hit := _cache_get(key)):
         return RxPage.model_validate(hit["page"]), {"model": hit["model"], "cached": True, "ms": 0}
     if not s.gemini_api_key:

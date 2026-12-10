@@ -15,6 +15,15 @@ RATE = get_settings().llm_rate_limit
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
+async def _read_limited(file: UploadFile) -> bytes:
+    """Read an upload, refusing anything over the size limit without loading the rest into memory."""
+    mb = get_settings().max_upload_mb
+    data = await file.read(mb * 1024 * 1024 + 1)
+    if len(data) > mb * 1024 * 1024:
+        raise HTTPException(413, f"The file is larger than {mb} MB.")
+    return data
+
+
 @router.post(
     "/prescriptions/analyze",
     tags=["prescriptions"],
@@ -27,9 +36,7 @@ IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 async def analyze(request: Request, file: UploadFile = File(...), force: bool = Form(False)) -> dict:
     if file.content_type not in IMAGE_TYPES:
         raise HTTPException(415, "Please upload a JPG, PNG or WebP image.")
-    data = await file.read()
-    if len(data) > get_settings().max_upload_mb * 1024 * 1024:
-        raise HTTPException(413, f"The image is larger than {get_settings().max_upload_mb} MB.")
+    data = await _read_limited(file)
     try:
         res = pipeline.analyze(data, force=force)
     except ValueError as e:
@@ -84,7 +91,7 @@ def parse_dose(body: DoseRequest) -> dict:
 
 @router.post("/documents", tags=["documents"], summary="Add a PDF to your in-memory document set")
 async def upload_doc(session_id: str = Form(min_length=8, max_length=64), file: UploadFile = File(...)) -> dict:
-    data = await file.read()
+    data = await _read_limited(file)
     try:
         return rag.ingest_pdf(session_id, file.filename or "document.pdf", data)
     except rag.PdfError as e:
@@ -108,10 +115,12 @@ def pharmacies(
 
 
 @router.post("/quality-check", tags=["prescriptions"], summary="Run only the capture quality check on a photo")
-async def quality(file: UploadFile = File(...)) -> dict:
+@limiter.limit(RATE)
+async def quality(request: Request, file: UploadFile = File(...)) -> dict:
     if file.content_type not in IMAGE_TYPES:
         raise HTTPException(415, "Please upload a JPG, PNG or WebP image.")
+    data = await _read_limited(file)
     try:
-        return asdict(imaging.check_quality(imaging.decode_image(await file.read())))
+        return asdict(imaging.check_quality(imaging.decode_image(data)))
     except ValueError as e:
         raise HTTPException(422, str(e)) from e

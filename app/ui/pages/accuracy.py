@@ -22,7 +22,7 @@ def accuracy_page() -> None:
             theme.empty_state("The evaluation has not been run yet.", icon="fact_check")
             return
         a = ev["accuracy_pct"]
-        with ui.card().classes("card w-full gap-2"):
+        with ui.element("div").classes("card rise w-full").style("display:flex; flex-direction:column; gap:12px"):
             theme.section_title(
                 "Word accuracy on handwritten medicine names",
                 f"{ev['n_images']} test images (stratified sample of {ev['test_split_size']}), {ev['n_classes']} medicine names",
@@ -40,10 +40,17 @@ def accuracy_page() -> None:
                         "type": "bar",
                         "barMaxWidth": 48,
                         "data": [
-                            {"value": v, "itemStyle": {"color": c["accent"] if i >= 2 else "#94A3B8"}}
+                            {"value": v, "itemStyle": {"color": c["accent"] if i >= 2 else c["text2"]}}
                             for i, v in enumerate(vals)
                         ],
-                        "label": {"show": True, "position": "top", "formatter": "{c}%", "color": c["text"]},
+                        "label": {
+                            "show": True,
+                            "position": "top",
+                            "formatter": "{c}%",
+                            "color": c["text"],
+                            "fontWeight": 700,
+                            "fontSize": 14,
+                        },
                     }
                 ]
                 o["legend"]["show"] = False
@@ -51,7 +58,7 @@ def accuracy_page() -> None:
                 return o
 
             theme.themed_chart(build, height="360px")
-        with ui.card().classes("card w-full gap-2"):
+        with ui.element("div").classes("card rise w-full").style("display:flex; flex-direction:column; gap:12px"):
             theme.section_title("What these numbers mean")
             for text in [
                 "Tesseract was built for printed text, so it fails on handwriting. This is why the original project could only handle clean printed prescriptions.",
@@ -61,5 +68,5 @@ def accuracy_page() -> None:
                 f"Models used in this run: {', '.join(f'{k} ({v} images)' for k, v in ev['models_used'].items())}. Run on {ev['ran_at']} IST.",
             ]:
                 with ui.row().classes("gap-2 no-wrap items-start"):
-                    ui.icon("arrow_right", size="20px").classes("accent")
-                    ui.label(text).classes("t14 text2").style("line-height: 1.55")
+                    ui.icon("arrow_right", size="22px").classes("accent-text")
+                    ui.label(text).classes("t16 text2").style("line-height: 1.55")

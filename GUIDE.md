@@ -10,6 +10,9 @@ Doctors' handwriting is hard to read. A pharmacist or a patient who misreads "Te
 - **Pharmacies:** map of nearby pharmacies.
 - **Accuracy:** the evaluation table and the calibration table.
 
+### Design choices
+A clinical calm style, because this app handles medicines and the screen should feel careful, not exciting. A single teal (`#0F9F8A`, with `#0B7F6D` for buttons; `#2DC4AC` in dark) on soft green-white surfaces, DM Sans for text, generous spacing, and rounded cards with no heavy shadows. Confidence is shown with three fixed colours (green, amber, red) that always come with a word and an icon, so colour is never the only signal. The scan flow is a four-step stepper (Capture, Review, Confirm, Saved) so a person always knows what is left. Dose controls are large tap targets (morning, afternoon, night, days) because many users are on a phone, where the main navigation moves to a bottom tab bar. The saved result is a printable label. Motion is 150-250 ms and switched off with `prefers-reduced-motion`.
+
 ## 3. Architecture
 One Python process: FastAPI (`/api/v1`, `/health`, `/docs`) with NiceGUI pages mounted on it. Layers: `ui/` (pages) → `services/` (imaging, vision, matching, dose rules, pipeline, rag, pharmacy) → `repositories/` (Postgres) → `models/` (SQLAlchemy). Neon Postgres holds the 188k medicine names, confirmed prescriptions, corrections and an LLM cache for the sample images. Render runs the Docker image on the free plan.
 

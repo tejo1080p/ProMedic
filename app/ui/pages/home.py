@@ -22,24 +22,23 @@ STEPS = [
 @ui.page("/")
 def home_page() -> None:
     with theme.page_shell("/", "Home", "Handwritten prescription reader with human confirmation"):
-        with ui.column().classes("gap-3 w-full").style("max-width: 760px"):
-            ui.label("ProMedic+").classes("t14 w600 accent")
-            ui.label("Read a handwritten prescription. Check every medicine before you rely on it.").classes(
-                "hero-title text1"
-            )
-            ui.label(
-                "Upload a photo, get the medicines, strengths and timings, and see exactly which lines the "
-                "system is unsure about."
-            ).classes("t16 text2")
-            with ui.row().classes("gap-3 mt-2"):
-                ui.button("Try the demo", icon="arrow_forward", on_click=lambda: ui.navigate.to("/scan")).props(
-                    "unelevated color=primary no-caps"
-                )
-                ui.button("See the accuracy numbers", on_click=lambda: ui.navigate.to("/accuracy")).props(
-                    "outline color=primary no-caps"
+        with ui.row().classes("w-full items-center gap-8").style("flex-wrap: wrap; padding-top: 12px"):
+            with ui.column().classes("gap-4").style("flex: 1 1 380px; min-width: 280px"):
+                ui.label("Read a handwritten prescription. Check every medicine before you rely on it.").classes("t44")
+                ui.label(
+                    "Upload a photo, get the medicines, strengths and timings, and see exactly which lines the "
+                    "system is unsure about."
+                ).classes("hero-lead")
+                with ui.row().classes("gap-3 mt-2"):
+                    theme.button("Try the demo", icon="arrow_forward", on_click=lambda: ui.navigate.to("/scan"))
+                    theme.button("See the accuracy numbers", on_click=lambda: ui.navigate.to("/accuracy"), kind="soft")
+            with ui.element("div").classes("photo-wrap").style("flex: 1 1 320px; max-width: 460px"):
+                ui.html(
+                    '<img src="/samples/clear.jpg" alt="A synthetic sample prescription" style="width:100%;display:block">',
+                    sanitize=False,
                 )
         ev = eval_summary()
-        with ui.grid().classes("w-full gap-4 grid-cols-1 sm:grid-cols-3"):
+        with ui.grid().classes("w-full gap-4 grid-cols-1 sm:grid-cols-3 stagger"):
             if ev:
                 a = ev["accuracy_pct"]
                 theme.stat_card(
@@ -70,10 +69,11 @@ def home_page() -> None:
                 for label in ("Tesseract alone", "Gemini + medicine matching", "Right answer in top 3"):
                     theme.stat_card(label, None, sub="Run scripts/evaluate.py to measure")
         theme.section_title("How it works", "The system reads, then a person confirms")
-        with ui.grid().classes("w-full gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"):
+        with ui.grid().classes("w-full gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 stagger"):
             for i, (icon, title, text) in enumerate(STEPS, 1):
-                with ui.card().classes("card gap-2"):
-                    with ui.row().classes("items-center gap-2 no-wrap"):
-                        ui.icon(icon, size="20px").classes("accent")
-                        ui.label(f"{i}. {title}").classes("t14 w600")
+                with ui.element("div").classes("card").style("display:flex; flex-direction:column; gap:8px"):
+                    with ui.row().classes("items-center gap-3 no-wrap"):
+                        with ui.element("div").classes("logo-mark"):
+                            ui.icon(icon, size="22px")
+                        ui.label(f"{i}. {title}").classes("t18 w700")
                     ui.label(text).classes("t14 text2").style("line-height: 1.5")

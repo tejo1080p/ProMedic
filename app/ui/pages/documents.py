@@ -35,9 +35,7 @@ def documents_page() -> None:
                     with ui.row().classes("gap-2 items-center"):
                         for n in names:
                             theme.pill(n, "accent")
-                        ui.button("Clear documents", icon="delete", on_click=clear).props(
-                            "flat dense no-caps color=primary"
-                        )
+                        theme.button("Clear documents", icon="delete", on_click=clear, kind="ghost")
                 else:
                     theme.empty_state(
                         "No documents yet. Upload a PDF such as a leaflet or guideline to begin.", icon="description"
@@ -47,62 +45,80 @@ def documents_page() -> None:
             rag.clear(_sid())
             convo.clear()
             render_files()
-            ui.notify("Documents cleared", type="positive")
+            ui.notify("Documents cleared", type=None)
 
-        with ui.card().classes("card w-full gap-3"):
-            ui.label("Upload PDFs").classes("t16 w600")
+        with ui.element("div").classes("card rise w-full").style("display:flex; flex-direction:column; gap:14px"):
+            ui.label("Upload PDFs").classes("t22")
             ui.label(
                 "Text PDFs up to 5 MB each. They are processed in memory for this visit and deleted after 2 hours or when you clear them."
-            ).classes("t14 text2")
+            ).classes("t16 text2")
 
             async def on_upload(e: events.UploadEventArguments) -> None:
                 data = await e.file.read()
                 try:
                     info = await run.io_bound(rag.ingest_pdf, _sid(), e.file.name, data)
-                    ui.notify(f"{info['file']}: {info['pages']} pages ready", type="positive")
+                    ui.notify(f"{info['file']}: {info['pages']} pages ready", type=None)
                 except rag.PdfError as err:
-                    ui.notify(str(err), type="warning")
+                    ui.notify(str(err), type=None)
                 except Exception:
-                    ui.notify("We could not process that file. Please try another PDF.", type="negative")
+                    ui.notify("We could not process that file. Please try another PDF.", type=None)
                 render_files()
 
-            ui.upload(
-                on_upload=on_upload,
-                multiple=True,
-                auto_upload=True,
-                max_file_size=5 * 1024 * 1024,
-                on_rejected=lambda: ui.notify("Only PDF files up to 5 MB are accepted.", type="warning"),
-                label="Drop PDF files here, or click to choose",
-            ).props('accept=".pdf,application/pdf" flat bordered').classes("w-full")
+            up = (
+                ui.upload(
+                    on_upload=on_upload,
+                    multiple=True,
+                    auto_upload=True,
+                    max_file_size=5 * 1024 * 1024,
+                    on_rejected=lambda: ui.notify("Only PDF files up to 5 MB are accepted.", type=None),
+                )
+                .props('accept=".pdf,application/pdf"')
+                .classes("hidden")
+            )
+            pick = f"const i=document.querySelector('#c{up.id} input[type=file]');"
+            drop = ui.element("div").classes("drop").props('role="button" tabindex="0" aria-label="Choose PDF files"')
+            with drop:
+                ui.icon("upload_file", size="48px").classes("big-icon")
+                ui.label("Drop PDF files here, or click to choose").classes("t18 w600")
+                ui.label("Leaflets, guidelines or reports with selectable text").classes("t14 text2")
+            drop.on("click", js_handler=f"() => {{{pick}i.click();}}")
+            drop.on("keydown.enter", js_handler=f"() => {{{pick}i.click();}}")
+            drop.on("dragover.prevent", js_handler="() => {}")
+            drop.on(
+                "drop.prevent",
+                js_handler=f"(e) => {{{pick}i.files=e.dataTransfer.files;i.dispatchEvent(new Event('change',{{bubbles:true}}));}}",
+            )
             render_files()
 
-        with ui.card().classes("card w-full gap-3"):
+        with ui.element("div").classes("card rise w-full").style("display:flex; flex-direction:column; gap:14px"):
             q = (
                 ui.input("Your question", placeholder="e.g. What are the side effects?")
-                .props("outlined dense clearable")
+                .props("outlined clearable")
                 .classes("w-full")
             )
             with ui.row().classes("gap-2"):
                 for ex in EXAMPLES:
-                    ui.button(ex, on_click=lambda ex=ex: (q.set_value(ex), ask())).props("flat no-caps dense").classes(
-                        "chip"
-                    )
-            btn = ui.button("Ask question", icon="send").props("unelevated color=primary no-caps")
+                    ui.button(ex, on_click=lambda ex=ex: (q.set_value(ex), ask()), color=None).props(
+                        "unelevated no-caps dense"
+                    ).classes("chip")
+            btn = theme.button("Ask question", icon="send")
 
         async def ask() -> None:
             text = (q.value or "").strip()
             if len(text) < 4:
-                ui.notify("Please type a question of at least 4 characters.", type="warning")
+                ui.notify("Please type a question of at least 4 characters.", type=None)
                 return
             if busy["on"]:
                 return
             busy["on"] = True
             btn.props("loading")
             with convo:
-                card = ui.card().classes("card w-full gap-2")
+                card = (
+                    ui.element("div").classes("card rise w-full").style("display:flex; flex-direction:column; gap:12px")
+                )
             card.move(convo, target_index=0)
             with card:
-                ui.label(text).classes("t16 w600")
+                ui.label(text).classes("t18 w600")
                 theme.skeleton(14, rows=3)
             try:
                 r = await run.io_bound(rag.ask, _sid(), text)
@@ -116,18 +132,18 @@ def documents_page() -> None:
                 btn.props(remove="loading")
             card.clear()
             with card:
-                ui.label(text).classes("t16 w600")
+                ui.label(text).classes("t18 w600")
                 if r.get("error") == "no_documents":
                     theme.empty_state(r["answer"], icon="description")
                     return
-                ui.label(r["answer"]).classes("t14 text1").style("line-height: 1.6; white-space: pre-wrap")
+                ui.label(r["answer"]).classes("t16 text1").style("line-height: 1.6; white-space: pre-wrap")
                 if r.get("cached"):
                     theme.pill("Cached answer", "accent")
                 if r["sources"]:
-                    ui.label("Sources").classes("t12 text2 w500 mt-2")
+                    ui.label("Sources").classes("label-sm mt-2")
                     for s in r["sources"]:
                         with ui.expansion(f"{s['file']}, page {s['page']}").classes("w-full").props("dense"):
-                            ui.label(s["text"]).classes("t12 text2").style("line-height: 1.5")
+                            ui.label(s["text"]).classes("t13 text2").style("line-height: 1.5")
 
         btn.on_click(ask)
         q.on("keydown.enter", ask)
