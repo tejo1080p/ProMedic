@@ -112,7 +112,9 @@ STEPS = [
 ]
 
 
-def analyze(data: bytes, *, sample: bool = False, force: bool = False, on_step=None) -> PipelineResult:
+def analyze(
+    data: bytes, *, sample: bool = False, sample_id: str | None = None, force: bool = False, on_step=None
+) -> PipelineResult:
     note = on_step or (lambda key: None)
     t0 = time.perf_counter()
     note("quality")
@@ -128,7 +130,7 @@ def analyze(data: bytes, *, sample: bool = False, force: bool = False, on_step=N
     t2 = time.perf_counter()
     jpeg = imaging.to_jpeg(clean)
     note("vision")
-    page, vmeta = vision.read_page(jpeg, cache=sample)
+    page, vmeta = vision.read_page(jpeg, cache=sample, cache_id=sample_id)
     note("match")
     t3 = time.perf_counter()
     header["doctor"] = header.get("doctor") or page.doctor_name or None

@@ -1,14 +1,13 @@
-"""Shared design system for the portfolio apps (NiceGUI).
+"""ProMedic+ design: clinical calm.
 
-Copy this file between projects; change only `ProductConfig` values (accent, default theme, nav, about).
-Contains: colour tokens (CSS variables for dark and light), fonts, motion, app shell (sidebar, top bar,
-About dialog), and components (stat card, pill, empty/error/loading states, step list, themed charts).
+Soft teal on near-white, DM Sans, large rounded cards and 48 px touch targets. Phone-first: a bottom tab bar under 600 px,
+a horizontal stepper on the Scan flow. Nothing is alarming unless it has to be (green, amber and red are used for
+confidence only).
 """
 
 from __future__ import annotations
 
 import html as _html
-import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -17,25 +16,44 @@ from typing import Any
 from nicegui import app, context, ui
 
 TOKENS = {
-    "dark": {
-        "bg": "#0B0F14",
-        "surface": "#121821",
-        "raised": "#1A2230",
-        "border": "#263041",
-        "text": "#E6EAF0",
-        "text2": "#9AA4B2",
-    },
     "light": {
-        "bg": "#F7F8FA",
+        "bg": "#F4FBF9",
         "surface": "#FFFFFF",
-        "raised": "#FFFFFF",
-        "border": "#E3E7ED",
-        "text": "#111827",
-        "text2": "#4B5563",
+        "text": "#12312B",
+        "text2": "#5B7470",
+        "accent": "#0F9F8A",
+        "accent_strong": "#0B7F6D",
+        "ok": "#1F9D55",
+        "warn": "#E0A100",
+        "bad": "#D64545",
+        "ok_text": "#176B3B",
+        "warn_text": "#7A5A00",
+        "bad_text": "#A52A2A",
+        "border": "#D7EEE8",
+        "soft": "#E3F5F1",
+        "on_accent": "#FFFFFF",
+    },
+    "dark": {
+        "bg": "#0E1A18",
+        "surface": "#152623",
+        "text": "#E3F2EE",
+        "text2": "#97B3AD",
+        "accent": "#2DC4AC",
+        "accent_strong": "#2DC4AC",
+        "ok": "#3CCB7F",
+        "warn": "#F2B92E",
+        "bad": "#F06B6B",
+        "ok_text": "#3CCB7F",
+        "warn_text": "#F2B92E",
+        "bad_text": "#F06B6B",
+        "border": "#27403B",
+        "soft": "#1C3530",
+        "on_accent": "#0E1A18",
     },
 }
-SUCCESS, WARNING, DANGER = "#22C55E", "#F59E0B", "#EF4444"
-NEUTRAL_SERIES = ["#94A3B8", "#64748B", "#CBD5E1"]
+FONT_URL = (
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+)
 
 
 @dataclass
@@ -48,19 +66,14 @@ class NavItem:
 @dataclass
 class ProductConfig:
     name: str
-    tagline: str
-    icon: str
-    accent: str
-    default_dark: bool
     nav: list[NavItem]
     github_url: str
     guide_url: str
     about_problem: str
     about_mermaid: str
     about_stack: list[str]
+    banner: str | None = None
     about_results: list[tuple[str, str]] = field(default_factory=list)  # (label, value)
-    accent_strong: str | None = None  # darker shade for text and filled buttons (AA contrast on light)
-    banner: str | None = None  # persistent notice under the top bar
 
 
 _CFG: ProductConfig | None = None
@@ -76,179 +89,211 @@ def cfg() -> ProductConfig:
     return _CFG
 
 
-def _css(accent: str, strong: str) -> str:
-    d, lt = TOKENS["dark"], TOKENS["light"]
-    return f"""
+CSS = """
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="__FONT_URL__" rel="stylesheet">
 <style>
-:root {{
-  --accent: {accent}; --accent-text: {strong}; --success: {SUCCESS}; --warning: {WARNING}; --danger: {DANGER};
-  --bg: {lt["bg"]}; --surface: {lt["surface"]}; --raised: {lt["raised"]}; --border: {lt["border"]};
-  --text: {lt["text"]}; --text2: {lt["text2"]}; --shadow: 0 8px 24px rgba(17,24,39,.10);
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-}}
-body.body--dark {{
-  --bg: {d["bg"]}; --surface: {d["surface"]}; --raised: {d["raised"]}; --border: {d["border"]};
-  --text: {d["text"]}; --text2: {d["text2"]}; --shadow: 0 8px 24px rgba(0,0,0,.45);
-  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-}}
-html, body {{ background: var(--bg) !important; color: var(--text); font-family: 'Inter', system-ui, sans-serif;
-  font-size: 14px; -webkit-font-smoothing: antialiased; }}
-.q-page, .nicegui-content {{ background: var(--bg); }}
-.nicegui-content {{ padding: 24px; gap: 24px; max-width: 1280px; margin: 0 auto; width: 100%; }}
-@media (max-width: 599px) {{ .nicegui-content {{ padding: 16px; gap: 16px; }} }}
-.mono, code, pre {{ font-family: 'JetBrains Mono', ui-monospace, monospace !important; }}
-.num {{ font-variant-numeric: tabular-nums; }}
-.t12 {{ font-size: 12px; }} .t14 {{ font-size: 14px; }} .t16 {{ font-size: 16px; }}
-.t20 {{ font-size: 20px; }} .t24 {{ font-size: 24px; }} .t32 {{ font-size: 32px; }}
-.w500 {{ font-weight: 500; }} .w600 {{ font-weight: 600; }}
-.text2 {{ color: var(--text2); }} .text1 {{ color: var(--text); }} .accent {{ color: var(--accent-text); }}
-.card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
-  box-shadow: none; color: var(--text); animation: enter 200ms ease-out both; min-width: 0; }}
-.q-card.card {{ box-shadow: none; }}
-.raised {{ background: var(--raised) !important; color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); }}
-.q-menu, .q-dialog__inner > .q-card {{ background: var(--raised); color: var(--text); border: 1px solid var(--border);
-  box-shadow: var(--shadow); border-radius: 12px; }}
-.q-btn {{ border-radius: 8px; text-transform: none; font-weight: 500; letter-spacing: 0; transition: all 150ms ease-out; }}
-.q-field--outlined .q-field__control {{ border-radius: 8px; }}
-.q-field__control, .q-field__native, .q-field__label, .q-field__marginal {{ color: var(--text) !important; }}
-.q-field--outlined .q-field__control:before {{ border-color: var(--border); }}
-.q-field__bottom {{ color: var(--danger); }}
-.q-header {{ background: var(--bg) !important; color: var(--text); border-bottom: 1px solid var(--border); }}
-.q-drawer {{ background: var(--surface) !important; border-right: 1px solid var(--border) !important; }}
-.nav-item {{ display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; color: var(--text2);
-  text-decoration: none; font-weight: 500; transition: background 150ms ease-out, color 150ms ease-out; }}
-.nav-item:hover {{ background: var(--accent-soft); color: var(--text); }}
-.nav-item.active {{ background: var(--accent-soft); color: var(--accent-text); }}
-.nav-item .material-symbols-outlined, .nav-item .q-icon {{ font-size: 20px; }}
-.q-drawer--mini .nav-label, .q-drawer--mini .wordmark-text {{ display: none; }}
-.q-drawer--mini .nav-item {{ justify-content: center; }}
-.pill {{ display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
-  font-weight: 500; line-height: 20px; white-space: nowrap; }}
-.pill-success {{ background: color-mix(in srgb, var(--success) 16%, transparent); color: #15803D; }}
-.pill-warning {{ background: color-mix(in srgb, var(--warning) 18%, transparent); color: #B45309; }}
-.pill-danger {{ background: color-mix(in srgb, var(--danger) 16%, transparent); color: #B91C1C; }}
-.pill-neutral {{ background: color-mix(in srgb, var(--text2) 16%, transparent); color: var(--text2); }}
-.pill-accent {{ background: var(--accent-soft); color: var(--accent-text); }}
-body.body--dark .pill-success {{ color: #4ADE80; }} body.body--dark .pill-warning {{ color: #FBBF24; }}
-body.body--dark .pill-danger {{ color: #F87171; }}
-.chip {{ border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px;
-  padding: 6px 12px; font-size: 13px; cursor: pointer; transition: all 150ms ease-out; text-align: left; }}
-.chip:hover, .chip:focus-visible {{ border-color: var(--accent); color: var(--accent-text); }}
-.shimmer {{ border-radius: 8px; background: linear-gradient(90deg, var(--border) 25%, var(--raised) 37%, var(--border) 63%);
-  background-size: 400% 100%; animation: shimmer 1.2s ease-in-out infinite; }}
-@keyframes shimmer {{ 0% {{ background-position: 100% 50%; }} 100% {{ background-position: 0 50%; }} }}
-@keyframes enter {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: none; }} }}
-.q-tab {{ text-transform: none; font-weight: 500; }}
-.q-tabs {{ color: var(--text2); }} .q-tab--active {{ color: var(--accent-text); }}
-.q-separator {{ background: var(--border); }}
-:focus-visible {{ outline: 2px solid var(--accent) !important; outline-offset: 2px; }}
-.code-block {{ background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px;
-  font-family: 'JetBrains Mono', monospace; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; color: var(--text); }}
-.ag-theme-quartz, .ag-theme-quartz-dark {{ --ag-font-family: 'Inter', sans-serif; --ag-font-size: 13px;
-  --ag-background-color: var(--surface); --ag-foreground-color: var(--text); --ag-header-background-color: var(--surface);
-  --ag-header-foreground-color: var(--text2); --ag-border-color: var(--border); --ag-row-border-color: var(--border);
-  --ag-odd-row-background-color: var(--surface); --ag-row-hover-color: var(--accent-soft);
-  --ag-wrapper-border-radius: 12px; --ag-secondary-foreground-color: var(--text2); --ag-input-focus-border-color: var(--accent); }}
-.ag-root-wrapper {{ background: var(--surface) !important; border-color: var(--border) !important; color: var(--text); }}
-.ag-header, .ag-paging-panel, .ag-row, .ag-cell {{ background: var(--surface); color: var(--text); border-color: var(--border) !important; }}
-.ag-header-cell-text {{ color: var(--text2); font-weight: 500; }}
-.ag-row-hover .ag-cell {{ background: var(--accent-soft); }}
-.ag-right-aligned-cell, .ag-cell.num {{ font-variant-numeric: tabular-nums; }}
-.ag-cell {{ cursor: default; }} .clickable-rows .ag-cell {{ cursor: pointer; }}
-.markdown-body table {{ border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; }}
-.markdown-body th, .markdown-body td {{ border: 1px solid var(--border); padding: 6px 10px; }}
-.markdown-body h1 {{ font-size: 24px; font-weight: 600; margin: 0 0 12px; }}
-.markdown-body h2 {{ font-size: 16px; font-weight: 600; margin: 20px 0 8px; }}
-.nicegui-markdown {{ color: var(--text); }}
-.nicegui-markdown h1 {{ font-size: 24px; font-weight: 600; line-height: 1.3; margin: 0 0 12px; }}
-.nicegui-markdown h2 {{ font-size: 16px; font-weight: 600; margin: 20px 0 8px; }}
-.nicegui-markdown table {{ border-collapse: collapse; font-variant-numeric: tabular-nums; }}
-.nicegui-markdown th, .nicegui-markdown td {{ border: 1px solid var(--border); padding: 6px 10px; }}
-.side-panel {{ width: min(480px, 100vw); height: 100vh; max-height: 100vh !important; border-radius: 0 !important;
-  overflow-y: auto; }}
-.pulse {{ animation: pulse 1.6s ease-in-out infinite; }}
-@keyframes pulse {{ 0%,100% {{ box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 35%, transparent); }}
-  50% {{ box-shadow: 0 0 0 6px transparent; }} }}
-.hero-title {{ font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }}
-@media (max-width: 599px) {{ .hero-title {{ font-size: 24px; }} }}
-.step-row {{ display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; animation: enter 200ms ease-out both; }}
-.q-tooltip {{ background: var(--raised); color: var(--text); border: 1px solid var(--border); font-size: 12px; max-width: 320px; }}
-@media (prefers-reduced-motion: reduce) {{
-  *, *::before, *::after {{ animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important; }}
-}}
+:root { __LIGHT__ --sans:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --mono:'DM Mono',ui-monospace,Consolas,monospace;
+  --status:var(--border); --lift:0 6px 24px rgba(18,49,43,.07); }
+body.body--dark { __DARK__ --lift:0 6px 24px rgba(0,0,0,.35); }
+html, body { background:var(--bg) !important; color:var(--text); font-family:var(--sans); font-size:16px; -webkit-font-smoothing:antialiased; }
+.q-page, .q-layout, .nicegui-content { background:var(--bg); }
+.nicegui-content { max-width:1180px; margin:0 auto; width:100%; padding:20px 24px 48px; gap:20px; align-items:stretch; }
+@media (max-width:599px) { .nicegui-content { padding:14px 14px 104px; gap:16px; } }
+.mono, code { font-family:var(--mono) !important; }
+.num { font-variant-numeric:tabular-nums; }
+.text2 { color:var(--text2); } .text1 { color:var(--text); } .accent-text { color:var(--accent-text); }
+.t12 { font-size:12px; } .t13 { font-size:13px; } .t14 { font-size:14px; } .t16 { font-size:16px; } .t18 { font-size:18px; }
+.t22 { font-size:22px; line-height:1.25; } .t32 { font-size:32px; line-height:1.15; } .t44 { font-size:44px; line-height:1.08; }
+.w500 { font-weight:500; } .w600 { font-weight:600; } .w700 { font-weight:700; }
+.t22, .t32, .t44 { font-weight:700; letter-spacing:-0.01em; }
+@media (max-width:599px) { .t44 { font-size:32px; } .t32 { font-size:26px; } }
+
+/* top bar */
+.q-header { background:var(--surface) !important; color:var(--text); border-bottom:1px solid var(--border); box-shadow:none !important; }
+.q-header { display:flex; flex-direction:column; align-items:stretch; }
+.banner { width:100%; }
+.topbar { max-width:1180px; margin:0 auto; width:100%; padding:8px 24px; display:flex; align-items:center; gap:14px; min-height:60px; }
+@media (max-width:599px) { .topbar { padding:6px 14px; } }
+.logo { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); font-weight:700; font-size:19px; letter-spacing:-0.01em; }
+.logo-mark { width:34px; height:34px; border-radius:11px; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; }
+.page-title { color:var(--text2); font-weight:500; font-size:15px; padding-left:14px; border-left:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top-nav { display:flex; gap:4px; margin-left:auto; }
+.top-link { color:var(--text2); text-decoration:none; font-weight:600; font-size:15px; padding:10px 16px; border-radius:14px; }
+.top-link:hover { background:var(--soft); color:var(--text); }
+.top-link.active { background:var(--soft); color:var(--accent-text); }
+.tools { display:flex; gap:4px; margin-left:8px; }
+.icon-btn { width:48px; height:48px; border-radius:14px; color:var(--text) !important; }
+.icon-btn:hover { background:var(--soft); }
+@media (max-width:599px) { .top-nav { display:none; } .page-title { display:none; } .tools { margin-left:auto; } }
+.banner { background:var(--soft); border-top:1px solid var(--border); }
+.banner-in { max-width:1180px; margin:0 auto; padding:6px 24px; display:flex; gap:8px; align-items:center; font-size:13px; color:var(--text); }
+@media (max-width:599px) { .banner-in { padding:6px 14px; font-size:12px; } }
+.bottom-tabs { display:none; }
+@media (max-width:599px) {
+  .bottom-tabs { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:2000; background:var(--surface); border-top:1px solid var(--border);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom)); justify-content:space-around; }
+  .tab { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:72px; min-height:48px; padding:6px 8px; border-radius:14px; color:var(--text2); text-decoration:none; font-size:12px; font-weight:600; }
+  .tab.active { color:var(--accent-text); background:var(--soft); }
+}
+
+/* cards and buttons */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:22px; box-shadow:none; color:var(--text); min-width:0; }
+.q-card.card { box-shadow:none; }
+.card.lift { box-shadow:var(--lift); }
+.rise { animation:rise 220ms ease-out both; }
+.stagger > * { animation:rise 220ms ease-out both; }
+.stagger > *:nth-child(2) { animation-delay:40ms; } .stagger > *:nth-child(3) { animation-delay:80ms; } .stagger > *:nth-child(4) { animation-delay:120ms; }
+.stagger > *:nth-child(5) { animation-delay:160ms; } .stagger > *:nth-child(6) { animation-delay:200ms; } .stagger > *:nth-child(n+7) { animation-delay:240ms; }
+@keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.q-btn { border-radius:14px; text-transform:none; font-weight:600; letter-spacing:0; min-height:48px; padding:0 22px; font-size:16px; }
+.q-btn .q-icon { font-size:20px; }
+.q-btn.btn-primary { background:var(--accent-strong) !important; color:var(--on-accent) !important; }
+.q-btn.btn-primary:hover { filter:brightness(1.06); }
+.q-btn.btn-soft { background:var(--soft) !important; color:var(--accent-text) !important; }
+.q-btn.btn-ghost { color:var(--accent-text) !important; }
+.q-btn.btn-ghost:hover { background:var(--soft) !important; }
+.q-btn.is-disabled, .q-btn[disabled] { opacity:.45 !important; }
+.q-field--outlined .q-field__control { border-radius:14px; min-height:48px; }
+.q-field--outlined .q-field__control:before { border-color:var(--border); }
+.q-field__control, .q-field__native, .q-field__label, .q-field__marginal, .q-select__dropdown-icon { color:var(--text) !important; }
+.q-field__label { color:var(--text2) !important; }
+.q-field--outlined.q-field--focused .q-field__control:after { border-color:var(--accent); border-width:2px; }
+.q-field__bottom { color:var(--bad-text) !important; }
+:focus-visible { outline:3px solid var(--accent) !important; outline-offset:2px; }
+.q-menu, .q-dialog__inner > .q-card { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:20px; box-shadow:var(--lift); }
+.q-tooltip { background:var(--text); color:var(--bg); border-radius:10px; font-size:12px; max-width:320px; }
+.q-notification { border-radius:14px; }
+.q-uploader { background:transparent; box-shadow:none; color:var(--text); border:0; width:100%; max-height:none; }
+.q-uploader__header { display:none; }
+.q-uploader__list { min-height:0; padding:0; }
+
+/* drop zone */
+.drop { border:2px dashed var(--accent); border-radius:20px; background:var(--soft); padding:34px 20px; text-align:center; width:100%; cursor:pointer; transition:background 150ms; }
+.drop:hover { background:color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.drop .big-icon { color:var(--accent-text); font-size:48px; }
+.thumb { border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface); cursor:pointer; text-align:left; padding:0; width:100%; transition:box-shadow 150ms, transform 150ms; }
+.thumb:hover { box-shadow:var(--lift); transform:translateY(-2px); }
+.thumb img { width:100%; height:120px; object-fit:cover; display:block; background:var(--soft); }
+.thumb .cap { padding:10px 12px; font-size:14px; font-weight:600; color:var(--text); }
+
+/* stepper */
+.stepper { display:flex; align-items:center; width:100%; gap:0; }
+.st-item { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+.st-dot { width:34px; height:34px; border-radius:50%; border:2px solid var(--border); color:var(--text2); background:var(--surface); display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:15px; transition:background 250ms, border-color 250ms, color 250ms; }
+.st-dot .chk { display:none; font-size:20px; }
+.st-item.cur .st-dot, .st-item.done .st-dot { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.st-item.done .st-dot .num { display:none; } .st-item.done .st-dot .chk { display:block; }
+.st-name { font-weight:600; font-size:15px; color:var(--text2); }
+.st-item.cur .st-name, .st-item.done .st-name { color:var(--text); }
+.st-line { flex:1 1 20px; min-width:20px; height:3px; border-radius:3px; background:var(--border); margin:0 12px; overflow:hidden; }
+.st-fill { height:100%; width:0; background:var(--accent); transition:width 350ms ease-out; }
+.st-line.full .st-fill { width:100%; }
+@media (max-width:599px) { .st-item:not(.cur) .st-name { display:none; } .st-line { margin:0 8px; } }
+
+/* confidence, status and dose */
+.pill { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; font-size:13px; font-weight:600; line-height:20px; white-space:nowrap; }
+.pill-success { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok-text); }
+.pill-warning { background:color-mix(in srgb, var(--warn) 20%, transparent); color:var(--warn-text); }
+.pill-danger { background:color-mix(in srgb, var(--bad) 16%, transparent); color:var(--bad-text); }
+.pill-neutral { background:color-mix(in srgb, var(--text2) 14%, transparent); color:var(--text2); }
+.pill-accent { background:var(--soft); color:var(--accent-text); }
+.med-card { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:20px 20px 20px 24px; box-shadow:inset 4px 0 0 var(--status); min-width:0; transition:box-shadow 150ms; }
+.med-card.active { box-shadow:inset 4px 0 0 var(--status), var(--lift); }
+.s-green { --status:var(--ok); } .s-amber { --status:var(--warn); } .s-red { --status:var(--bad); }
+.chip { border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:999px; padding:0 16px; min-height:40px; font-size:14px; font-weight:500; cursor:pointer; transition:all 150ms; text-align:left; }
+.chip:hover { border-color:var(--accent); background:var(--soft); }
+.dose { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:92px; padding:10px 12px; border-radius:16px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text2); cursor:pointer; font-weight:600; transition:background 150ms, border-color 150ms; }
+.dose:hover { border-color:var(--accent); }
+.dose.on { background:var(--soft); border-color:var(--accent); color:var(--accent-text); }
+.dose .q { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; color:var(--text); }
+.dose.on .q { color:var(--accent-text); }
+.dose .l { font-size:12px; }
+.dose-static { cursor:default; }
+.counter { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); border-radius:16px; padding:4px; }
+.counter .v { min-width:44px; text-align:center; font-weight:700; font-size:18px; font-variant-numeric:tabular-nums; }
+.draw-check { width:26px; height:26px; fill:none; stroke:var(--ok); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.draw-check path { stroke-dasharray:26; stroke-dashoffset:26; animation:draw 250ms ease-out 60ms forwards; }
+@keyframes draw { to { stroke-dashoffset:0; } }
+.label-sm { font-size:13px; font-weight:600; color:var(--text2); }
+.photo-wrap { border:1px solid var(--border); border-radius:20px; overflow:hidden; background:var(--surface); }
+.rx-label { background:var(--surface); border:2px solid var(--text); border-radius:18px; padding:24px; }
+.rx-label .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px dashed var(--border); flex-wrap:wrap; }
+.rx-label .row:first-of-type { border-top:0; }
+.shimmer { border-radius:12px; background:linear-gradient(90deg, var(--border) 25%, var(--soft) 37%, var(--border) 63%); background-size:400% 100%; animation:shimmer 1.4s ease-in-out infinite; }
+@keyframes shimmer { 0% { background-position:100% 50%; } 100% { background-position:0 50%; } }
+.bar-track { background:var(--soft); border-radius:999px; height:14px; overflow:hidden; }
+.bar-fill { height:100%; background:var(--accent); border-radius:999px; }
+
+.nicegui-markdown { color:var(--text); }
+.step-row { display:flex; gap:12px; align-items:center; padding:6px 0; }
+.leaflet-container { border-radius:20px; }
+.hero-lead { font-size:19px; line-height:1.5; color:var(--text2); max-width:560px; }
+@media print {
+  body * { visibility:hidden !important; }
+  .print-area, .print-area * { visibility:visible !important; }
+  .print-area { position:absolute; left:0; top:0; width:100%; border-color:#000 !important; color:#000 !important; }
+  .no-print { display:none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+  .draw-check path { stroke-dashoffset:0; }
+}
 </style>
-<script>
-(function () {{
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function fmt(v, el) {{
-    const dec = parseInt(el.dataset.decimals || '0');
-    return (el.dataset.prefix || '') + v.toLocaleString('en-IN', {{minimumFractionDigits: dec, maximumFractionDigits: dec}}) + (el.dataset.suffix || '');
-  }}
-  function run(el) {{
-    if (el.dataset.done) return; el.dataset.done = '1';
-    const target = parseFloat(el.dataset.target);
-    if (isNaN(target) || reduce) {{ el.textContent = fmt(target, el); return; }}
-    const t0 = performance.now();
-    function tick(t) {{ const p = Math.min(1, (t - t0) / 600); const e = 1 - Math.pow(1 - p, 3);
-      el.textContent = fmt(target * e, el); if (p < 1) requestAnimationFrame(tick); }}
-    requestAnimationFrame(tick);
-  }}
-  new MutationObserver(() => document.querySelectorAll('.count-up:not([data-done])').forEach(run))
-    .observe(document.documentElement, {{childList: true, subtree: true}});
-}})();
-</script>
 """
+
+
+def _css() -> str:
+    def block(mode: str) -> str:
+        t = TOKENS[mode]
+        extra = {"accent-text": t["accent_strong"] if mode == "light" else t["accent"]}
+        pairs = {k.replace("_", "-"): v for k, v in t.items()} | extra
+        return " ".join(f"--{k}:{v};" for k, v in pairs.items())
+
+    return CSS.replace("__FONT_URL__", FONT_URL).replace("__LIGHT__", block("light")).replace("__DARK__", block("dark"))
 
 
 def is_dark() -> bool:
     try:
-        return bool(app.storage.user.get("dark", cfg().default_dark))
+        return bool(app.storage.user.get("dark", False))
     except RuntimeError:
-        return cfg().default_dark
+        return False
 
 
 # ---------- themed charts: rebuilt when the theme toggles
 def _charts() -> list[tuple[Any, Callable[[], dict]]]:
-    store = context.client.__dict__.setdefault("_themed_charts", [])
-    return store
+    return context.client.__dict__.setdefault("_themed_charts", [])
 
 
 def chart_colors() -> dict[str, str]:
-    t = TOKENS["dark" if is_dark() else "light"]
-    return {
-        "text": t["text"],
-        "text2": t["text2"],
-        "border": t["border"],
-        "surface": t["surface"],
-        "raised": t["raised"],
-        "accent": cfg().accent,
-    }
+    return dict(TOKENS["dark" if is_dark() else "light"])
 
 
 def base_chart(x_name: str = "", y_name: str = "") -> dict:
     c = chart_colors()
     axis = {
         "axisLine": {"lineStyle": {"color": c["border"]}},
-        "axisLabel": {"color": c["text2"], "fontSize": 12},
+        "axisTick": {"show": False},
+        "axisLabel": {"color": c["text2"], "fontSize": 13},
         "splitLine": {"lineStyle": {"color": c["border"], "type": "dashed"}},
         "nameTextStyle": {"color": c["text2"]},
     }
     return {
         "backgroundColor": "transparent",
-        "textStyle": {"fontFamily": "Inter", "color": c["text"]},
-        "color": [c["accent"], *NEUTRAL_SERIES],
-        "grid": {"left": 56, "right": 24, "top": 36, "bottom": 40, "containLabel": True},
+        "textStyle": {"fontFamily": "DM Sans, system-ui, sans-serif", "color": c["text"]},
+        "color": [c["accent"]],
+        "grid": {"left": 12, "right": 16, "top": 32, "bottom": 40, "containLabel": True},
         "tooltip": {
             "trigger": "axis",
-            "backgroundColor": c["raised"],
+            "backgroundColor": c["surface"],
             "borderColor": c["border"],
-            "textStyle": {"color": c["text"], "fontSize": 12},
+            "textStyle": {"color": c["text"], "fontSize": 13},
+            "extraCssText": "border-radius:12px;",
         },
-        "legend": {"textStyle": {"color": c["text2"]}, "top": 0, "right": 0, "icon": "roundRect"},
+        "legend": {"textStyle": {"color": c["text2"]}, "top": 0, "right": 0},
         "xAxis": {
             "type": "category",
             "name": x_name,
@@ -280,12 +325,22 @@ def _apply_dark(dark: bool) -> None:
 
 
 # ---------- components
-def pill(text: str, kind: str = "neutral") -> ui.html:
-    return ui.html(pill_html(text, kind), sanitize=False)
+def button(label: str = "", *args: Any, kind: str = "primary", **kwargs: Any) -> ui.button:
+    """Buttons without Quasar brand colours; `kind` is primary, soft or ghost."""
+    kwargs.setdefault("color", None)
+    b = ui.button(label, *args, **kwargs).props("unelevated no-caps").classes(f"btn-{kind}")
+    return b
 
 
-def pill_html(text: str, kind: str = "neutral") -> str:
+def marker_html(text: str, kind: str = "neutral") -> str:
     return f'<span class="pill pill-{kind}">{_html.escape(str(text))}</span>'
+
+
+def pill(text: str, kind: str = "neutral") -> ui.html:
+    return ui.html(marker_html(text, kind), sanitize=False)
+
+
+pill_html = marker_html
 
 
 def stat_card(
@@ -298,21 +353,15 @@ def stat_card(
     sub: str = "",
     tooltip: str = "",
 ) -> ui.card:
-    with ui.card().classes("card gap-1 w-full") as card:
-        with ui.row().classes("items-center gap-1 no-wrap"):
-            ui.label(label).classes("t14 text2 w500")
+    with ui.card().classes("card gap-1 w-full rise") as card:
+        with ui.row().classes("items-center gap-2 no-wrap"):
+            ui.label(label).classes("label-sm")
             if tooltip:
-                ui.icon("info", size="16px").classes("text2").tooltip(tooltip).props(f'aria-label="{tooltip}"')
-        if value is None:
-            ui.label("n/a").classes("t32 w600 num")
-        else:
-            ui.html(
-                f'<span class="count-up" data-target="{value}" data-decimals="{decimals}" '
-                f'data-prefix="{prefix}" data-suffix="{suffix}">{prefix}0{suffix}</span>',
-                sanitize=False,
-            ).classes("t32 w600 num")
+                ui.icon("info", size="18px").classes("text2").tooltip(tooltip).props(f'aria-label="{tooltip}"')
+        shown = "n/a" if value is None else f"{prefix}{value:,.{decimals}f}{suffix}"
+        ui.label(shown).classes("t44 num")
         if sub:
-            ui.label(sub).classes("t12 text2")
+            ui.label(sub).classes("t14 text2")
     return card
 
 
@@ -326,70 +375,69 @@ def skeleton(height: int = 120, rows: int = 1) -> ui.column:
 def empty_state(
     message: str, action_label: str | None = None, on_action: Callable | None = None, icon: str = "inbox"
 ) -> ui.column:
-    with ui.column().classes("w-full items-center gap-3 py-10") as col:
-        ui.icon(icon, size="32px").classes("text2")
-        ui.label(message).classes("t14 text2")
+    with ui.column().classes("w-full items-center gap-3 py-8 text-center") as col:
+        ui.icon(icon, size="44px").classes("text2")
+        ui.label(message).classes("t16 text2").style("max-width:460px")
         if action_label and on_action:
-            ui.button(action_label, on_click=on_action).props("outline color=primary no-caps")
+            button(action_label, on_click=on_action, kind="soft")
     return col
 
 
 def error_state(message: str, on_retry: Callable | None = None) -> ui.column:
-    with ui.column().classes("w-full items-center gap-3 py-10") as col:
-        ui.icon("cloud_off", size="32px").classes("text2")
-        ui.label(message).classes("t14 text2")
+    with ui.column().classes("w-full items-center gap-3 py-8 text-center") as col:
+        ui.icon("cloud_off", size="44px").classes("text2")
+        ui.label(message).classes("t16 text2").style("max-width:460px")
         if on_retry:
-            ui.button("Try again", on_click=on_retry).props("outline color=primary no-caps")
+            button("Try again", on_click=on_retry, kind="soft")
     return col
 
 
 def section_title(title: str, subtitle: str = "") -> None:
     with ui.column().classes("gap-0"):
-        ui.label(title).classes("t16 w600")
+        ui.label(title).classes("t22")
         if subtitle:
-            ui.label(subtitle).classes("t12 text2")
+            ui.label(subtitle).classes("t14 text2")
 
 
-def aggrid(
-    rows: list[dict],
-    columns: list[dict],
-    *,
-    height: str = "420px",
-    html_cols: list[int] | None = None,
-    on_row_click: Callable | None = None,
-    page_size: int = 20,
-) -> Any:
-    for c in columns:
-        c.setdefault("sortable", True)
-        c.setdefault("filter", True)
-        c.setdefault("resizable", True)
-        if c.pop("numeric", False):
-            c["headerClass"] = "ag-right-aligned-header"
-            c["cellClass"] = ["ag-right-aligned-cell", "num"]
-            c.setdefault("filter", "agNumberColumnFilter")
-    grid = ui.aggrid(
-        {
-            "columnDefs": columns,
-            "rowData": rows,
-            "pagination": True,
-            "paginationPageSize": page_size,
-            "paginationPageSizeSelector": [10, 20, 50, 100],
-            "animateRows": True,
-            "defaultColDef": {"minWidth": 90, "flex": 1},
-        },
-        html_columns=html_cols or [],
-        theme="quartz",
-    ).classes("w-full" + (" clickable-rows" if on_row_click else ""))
-    grid.style(f"height: {height}")
-    if on_row_click:
-        grid.on("cellClicked", lambda e: on_row_click(e.args.get("data", {})))
-    return grid
+class Stepper:
+    """Capture, Review, Confirm, Saved. The circles and connectors fill in as the visitor progresses."""
+
+    def __init__(self, names: list[str]) -> None:
+        self.items: list[ui.element] = []
+        self.lines: list[ui.element] = []
+        with ui.element("div").classes("stepper").props('role="list" aria-label="Progress"'):
+            for i, name in enumerate(names, 1):
+                with ui.element("div").classes("st-item").props('role="listitem"') as item:
+                    with ui.element("div").classes("st-dot"):
+                        ui.label(str(i)).classes("num")
+                        ui.icon("check").classes("chk")
+                    ui.label(name).classes("st-name")
+                self.items.append(item)
+                if i < len(names):
+                    with ui.element("div").classes("st-line") as line:
+                        ui.element("div").classes("st-fill")
+                    self.lines.append(line)
+
+    def set(self, step: int) -> None:
+        for i, item in enumerate(self.items, 1):
+            item.classes(remove="cur done")
+            if i < step:
+                item.classes("done")
+            elif i == step:
+                item.classes("cur")
+                item.props('aria-current="step"')
+        for i, line in enumerate(self.lines, 1):
+            line.classes(add="full") if i < step else line.classes(remove="full")
 
 
 def side_panel() -> tuple[ui.dialog, ui.column]:
-    """A right-hand drawer (Quasar dialog anchored right)."""
-    dialog = ui.dialog().props('position="right" transition-show="slide-left" transition-hide="slide-right"')
-    with dialog, ui.card().classes("raised side-panel p-6 gap-4"):
+    dialog = ui.dialog().props('position="right"')
+    with (
+        dialog,
+        ui.card()
+        .classes("card gap-4")
+        .style("width:min(480px,100vw); height:100vh; border-radius:20px 0 0 20px; overflow:auto"),
+    ):
         body = ui.column().classes("w-full gap-4")
     return dialog, body
 
@@ -397,108 +445,87 @@ def side_panel() -> tuple[ui.dialog, ui.column]:
 # ---------- app shell
 def _about_dialog() -> ui.dialog:
     c = cfg()
-    with ui.dialog() as dialog, ui.card().classes("raised p-6 gap-4").style("width: min(760px, 96vw); max-width: 96vw"):
+    with ui.dialog() as dialog, ui.card().classes("card p-6 gap-4").style("width: min(760px, 96vw); max-width: 96vw"):
         with ui.row().classes("w-full items-center justify-between no-wrap"):
-            ui.label(f"About {c.name}").classes("t20 w600")
-            ui.button(icon="close", on_click=dialog.close).props('flat round dense aria-label="Close"').tooltip("Close")
-        ui.label(c.about_problem).classes("t14 text1").style("line-height: 1.6")
-        ui.label("Architecture").classes("t14 w600")
+            ui.label(f"About {c.name}").classes("t22")
+            button(icon="close", on_click=dialog.close, kind="ghost").props("round aria-label=Close").classes(
+                "icon-btn"
+            )
+        ui.label(c.about_problem).classes("t16 text1").style("line-height: 1.6")
+        ui.label("Architecture").classes("label-sm")
         ui.mermaid(c.about_mermaid).classes("w-full")
-        ui.label("Tech stack").classes("t14 w600")
+        ui.label("Tech stack").classes("label-sm")
         with ui.row().classes("gap-2"):
             for s in c.about_stack:
-                ui.html(pill_html(s, "accent"), sanitize=False)
+                pill(s, "accent")
         if c.about_results:
-            ui.label("Measured results").classes("t14 w600")
-            with ui.row().classes("gap-6 w-full"):
+            ui.label("Measured results").classes("label-sm")
+            with ui.row().classes("gap-8 w-full"):
                 for label, value in c.about_results:
                     with ui.column().classes("gap-0"):
-                        ui.label(value).classes("t20 w600 num")
-                        ui.label(label).classes("t12 text2")
+                        ui.label(value).classes("t32 num")
+                        ui.label(label).classes("t13 text2")
         with ui.row().classes("gap-3"):
-            ui.button("View on GitHub", icon="code", on_click=lambda: ui.navigate.to(c.github_url, new_tab=True)).props(
-                "outline color=primary no-caps"
+            button(
+                "View on GitHub", icon="code", on_click=lambda: ui.navigate.to(c.github_url, new_tab=True), kind="soft"
             )
-            ui.button(
-                "Read the guide", icon="menu_book", on_click=lambda: ui.navigate.to(c.guide_url, new_tab=True)
-            ).props("flat color=primary no-caps")
+            button(
+                "Read the guide",
+                icon="menu_book",
+                on_click=lambda: ui.navigate.to(c.guide_url, new_tab=True),
+                kind="ghost",
+            )
     return dialog
 
 
 @contextmanager
 def page_shell(active: str, title: str, description: str) -> Iterator[None]:
     c = cfg()
-    ui.add_head_html(_css(c.accent, c.accent_strong or c.accent))
-    ui.colors(
-        primary=c.accent_strong or c.accent,
-        positive=SUCCESS,
-        negative=DANGER,
-        warning=WARNING,
-        dark=TOKENS["dark"]["bg"],
-    )
+    ui.add_head_html(_css())
+    ui.colors(primary="var(--accent-strong)", positive="var(--ok)", negative="var(--bad)", warning="var(--warn)")
     dark = is_dark()
     context.client.__dict__["_dark_mode"] = ui.dark_mode(dark)
     ui.page_title(f"{title} · {c.name}")
     about = _about_dialog()
 
-    with (
-        ui.left_drawer(value=None, fixed=True, bordered=True)
-        .props(
-            'show-if-above :breakpoint="1023" :width="232" :mini-width="72" '
-            ':mini="$q.screen.width >= 1024 && $q.screen.width < 1200"'
-        )
-        .classes("p-3") as drawer
-    ):
-        with ui.row().classes("items-center gap-2 px-2 py-3 no-wrap"):
-            ui.icon(c.icon, size="24px").classes("accent")
-            ui.label(c.name).classes("t16 w600 wordmark-text")
-        with ui.column().classes("gap-1 w-full mt-2"):
-            for item in c.nav:
-                cls = "nav-item" + (" active" if item.path == active else "")
-                with ui.link(target=item.path).classes(cls).props(f'aria-label="{item.label}"') as link:
-                    ui.icon(item.icon)
-                    ui.label(item.label).classes("nav-label")
-                link.tooltip(item.label)
+    with ui.header(fixed=True).classes("q-pa-none"):
+        with ui.element("div").classes("topbar"):
+            with ui.link(target="/").classes("logo").props('aria-label="ProMedic+ home"'):
+                with ui.element("div").classes("logo-mark"):
+                    ui.icon("medication", size="22px")
+                ui.label(c.name)
+            ui.label(title).classes("page-title")
+            with ui.element("nav").classes("top-nav").props('aria-label="Main"'):
+                for item in c.nav:
+                    link = ui.link(item.label, item.path).classes(
+                        "top-link" + (" active" if item.path == active else "")
+                    )
+                    if item.path == active:
+                        link.props('aria-current="page"')
+            with ui.element("div").classes("tools"):
+                toggle = (
+                    button(icon="light_mode" if dark else "dark_mode", kind="ghost")
+                    .props('round aria-label="Switch between light and dark theme"')
+                    .classes("icon-btn")
+                )
 
-    with ui.header(fixed=True).classes("px-4 py-2 items-center no-wrap gap-3"):
-        ui.button(icon="menu", on_click=drawer.toggle).props('flat round dense aria-label="Open menu"').classes("lt-md")
-        with ui.column().classes("gap-0 min-w-0 grow"):
-            ui.label(title).classes("t16 w600 text1 ellipsis")
-            ui.label(description).classes("t12 text2 ellipsis gt-xs")
-        toggle = (
-            ui.button(icon="light_mode" if dark else "dark_mode")
-            .props('flat round dense aria-label="Toggle dark or light theme"')
-            .classes("text1")
-            .tooltip("Toggle dark / light")
-        )
+                def flip() -> None:
+                    new = not is_dark()
+                    _apply_dark(new)
+                    toggle.props(f"icon={'light_mode' if new else 'dark_mode'}")
 
-        def flip() -> None:
-            new = not is_dark()
-            _apply_dark(new)
-            toggle.props(f"icon={'light_mode' if new else 'dark_mode'}")
+                toggle.on_click(flip)
+                button(icon="info", on_click=about.open, kind="ghost").props(
+                    'round aria-label="About this project"'
+                ).classes("icon-btn").tooltip("About this project")
+        if c.banner:
+            with ui.element("div").classes("banner"), ui.element("div").classes("banner-in"):
+                ui.icon("health_and_safety", size="18px").style("color: var(--accent-text)")
+                ui.label(c.banner)
 
-        toggle.on_click(flip)
-        ui.button("About this project", icon="info", on_click=about.open).props("flat no-caps dense").classes(
-            "text1 gt-xs"
-        )
-        ui.button(icon="info", on_click=about.open).props('flat round dense aria-label="About this project"').classes(
-            "text1 xs"
-        ).tooltip("About this project")
-        ui.button(icon="code", on_click=lambda: ui.navigate.to(c.github_url, new_tab=True)).props(
-            'flat round dense aria-label="Open GitHub repository"'
-        ).classes("text1").tooltip("GitHub repository")
-
-    if c.banner:
-        with (
-            ui.row()
-            .classes("w-full items-center gap-2 no-wrap px-4 py-2")
-            .style("background: var(--accent-soft); border: 1px solid var(--border); border-radius: 8px")
-        ):
-            ui.icon("health_and_safety", size="18px").classes("accent")
-            ui.label(c.banner).classes("t12 text1 w500")
-
+    with ui.element("nav").classes("bottom-tabs no-print").props('aria-label="Sections"'):
+        for item in c.nav:
+            with ui.link(target=item.path).classes("tab" + (" active" if item.path == active else "")):
+                ui.icon(item.icon, size="24px")
+                ui.label(item.label)
     yield
-
-
-def json_attr(obj: Any) -> str:
-    return json.dumps(obj).replace('"', "&quot;")

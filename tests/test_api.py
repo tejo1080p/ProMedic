@@ -67,3 +67,30 @@ def test_save_and_list_roundtrip() -> None:
     assert client.post("/api/v1/prescriptions", json=body).status_code == 201
     got = client.get("/api/v1/prescriptions", params={"session_id": "pytestsession01"}).json()
     assert got and got[0]["lines"][0]["medicine"] == "Dolo"
+
+
+def test_oversized_image_is_refused_without_reading_it_all() -> None:
+    big = b"\xff\xd8" + b"0" * (6 * 1024 * 1024)
+    r = client.post("/api/v1/prescriptions/analyze", files={"file": ("big.jpg", big, "image/jpeg")})
+    assert r.status_code == 413
+
+
+def test_oversized_pdf_is_refused() -> None:
+    big = b"%PDF-1.4" + b"0" * (6 * 1024 * 1024)
+    r = client.post(
+        "/api/v1/documents", data={"session_id": "abcdefgh1234"}, files={"file": ("a.pdf", big, "application/pdf")}
+    )
+    assert r.status_code == 413
+
+
+def test_quality_check_refuses_non_images() -> None:
+    r = client.post("/api/v1/quality-check", files={"file": ("a.txt", b"hello", "text/plain")})
+    assert r.status_code == 415
+
+
+def test_document_sessions_are_capped() -> None:
+    from app.services import rag
+
+    for i in range(rag.MAX_SESSIONS + 5):
+        rag._collection(f"capsession{i:04d}")
+    assert len(rag._born) <= rag.MAX_SESSIONS

@@ -1,8 +1,11 @@
 """Confidence calibration from eval/outputs/word_results.jsonl (no API calls)."""
+
 import json
 from pathlib import Path
 
-rows = [json.loads(x) for x in Path("eval/outputs/word_results.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+rows = [
+    json.loads(x) for x in Path("eval/outputs/word_results.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()
+]
 out = {"n": len(rows), "bands": {}}
 bands = [("high (>=0.8)", 0.8, 2), ("medium (0.5-0.8)", 0.5, 0.8), ("low (<0.5)", -1, 0.5)]
 for name, lo, hi in bands:

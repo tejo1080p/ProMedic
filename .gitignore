@@ -13,3 +13,4 @@ data/documents/
 *.joblib.big
 *.db
 _*.log
+.nicegui/

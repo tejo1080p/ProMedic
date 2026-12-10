@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 TTL_SECONDS = 2 * 3600
 CHUNK, OVERLAP = 900, 150
 MAX_CHUNKS = 600
+MAX_SESSIONS = 40  # in-memory collections kept at once; the oldest is dropped first
 _client = None
 _lock = threading.Lock()
 _born: dict[str, float] = {}
@@ -54,7 +55,15 @@ def _collection(session_id: str, create: bool = True):
             return c.get_collection(name)
         except Exception:
             return None
-    _born.setdefault(name, now)
+    if name not in _born:
+        while len(_born) >= MAX_SESSIONS:
+            oldest = min(_born, key=_born.get)
+            try:
+                c.delete_collection(oldest)
+            except Exception:
+                pass
+            _born.pop(oldest, None)
+        _born[name] = now
     return c.get_or_create_collection(name)
 
 
